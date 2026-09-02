@@ -1,0 +1,254 @@
+# ---------------------------------------------------------------------------
+# ILLUSTRATIVE RULE PACK. Citations are real California code sections, but the
+# checks encode one reasonable reading and must be reviewed by a licensed
+# California attorney before production use.
+# ---------------------------------------------------------------------------
+id: ca_residential
+name: California Residential Resale Disclosures
+version: "2026.1"
+jurisdiction: US-CA
+authority: >-
+  Cal. Civ. Code 1102 et seq.; 1103 et seq.; 2079.10a; 1101.4; 1102.155;
+  Cal. Health & Safety Code 13113.8; Cal. Rev. & Tax. Code 11911
+description: >-
+  California statutory disclosures for the resale of one-to-four unit
+  residential property, including the local documentary transfer tax.
+
+requirements:
+  - id: CA-TDS-001
+    title: Real Estate Transfer Disclosure Statement (TDS)
+    severity: critical
+    citation: Cal. Civ. Code 1102.3, 1102.6
+    rationale: >-
+      The TDS is mandatory for most residential resales and cannot be waived
+      (Civ. Code 1102.1(a)). Its absence gives the buyer a statutory right of
+      rescission within the delivery window.
+    remediation: Attach the statutory TDS form and record its delivery date.
+    checks:
+      - id: tds-named
+        type: any_phrase
+        phrases:
+          - transfer disclosure statement
+          - real estate transfer disclosure
+          - "tds"
+      - id: tds-delivery-terms
+        type: regex
+        description: Delivery and the 3-day/5-day rescission window.
+        pattern: "(three|3|five|5)\\s*(?:\\(\\d\\))?\\s*day.{0,120}(terminat\\w+|rescind|rescission|revoke)"
+        required: false
+      - id: tds-not-waived
+        type: absent_phrase
+        description: The TDS is non-waivable; purported waivers are void.
+        phrases:
+          - buyer waives the transfer disclosure statement
+          - waives receipt of the transfer disclosure statement
+          - transfer disclosure statement is waived
+    ai_review:
+      enabled: true
+      question: >-
+        Does the agreement provide for delivery of a California Real Estate
+        Transfer Disclosure Statement, and does it avoid purporting to waive it?
+
+  - id: CA-NHD-001
+    title: Natural Hazard Disclosure Statement
+    severity: critical
+    citation: Cal. Civ. Code 1103.2
+    rationale: >-
+      Sellers must disclose whether the property sits in a statutory flood,
+      fire, seismic or dam-inundation hazard zone, on the prescribed form.
+    remediation: Attach the Natural Hazard Disclosure Statement.
+    checks:
+      - id: nhd-named
+        type: any_phrase
+        phrases:
+          - natural hazard disclosure
+          - "nhd"
+      - id: nhd-zones-enumerated
+        type: regex
+        description: At least one of the six statutory zones is named.
+        pattern: "(special flood hazard|dam inundation|(very )?high fire hazard severity|wildland|earthquake fault zone|seismic hazard)"
+    ai_review:
+      enabled: true
+      question: >-
+        Does the agreement include or reference a Natural Hazard Disclosure
+        Statement identifying the statutory hazard zones?
+
+  - id: CA-MEGAN-001
+    title: Megan's Law database notice (statutory verbatim text)
+    severity: critical
+    citation: Cal. Civ. Code 2079.10a
+    rationale: >-
+      Section 2079.10a prescribes this notice **verbatim** and requires it in
+      substantially the statutory form in every residential lease or sale
+      contract. Because the wording is fixed by statute, exact-text matching is
+      the correct test - a paraphrase does not satisfy the section.
+    remediation: >-
+      Insert the notice exactly as set out in Civ. Code 2079.10a, under the
+      heading "Notice Regarding Gang and Drug Activity and Sex Offender
+      Registration" or equivalent.
+    combine: all
+    checks:
+      - id: megans-law-heading
+        type: any_phrase
+        phrases:
+          - notice regarding gang and drug activity and sex offender registration
+          - notice of sex offender registration
+          - megan's law
+          - megans law
+      - id: megans-law-statutory-text
+        type: regex
+        description: The prescribed database reference.
+        pattern: "information about specified registered sex offenders is made available|www\\.meganslaw\\.ca\\.gov|department of justice.{0,80}internet web site"
+    ai_review:
+      enabled: true
+      question: >-
+        Does the agreement contain the Megan's Law notice in substantially the
+        form prescribed by Cal. Civ. Code 2079.10a, including the reference to
+        the Department of Justice website?
+      guidance: >-
+        The statutory text is prescribed. Report the notice as inadequate if it
+        is merely summarised or if the database reference is missing.
+
+  - id: CA-TRANSFERTAX-001
+    title: Documentary transfer tax disclosure and allocation
+    severity: major
+    citation: Cal. Rev. & Tax. Code 11911, 11932
+    rationale: >-
+      County and city documentary transfer tax must be declared on the deed and
+      allocated between the parties. An unallocated transfer tax is a common
+      source of post-closing disputes, and some charter cities impose materially
+      higher rates than the county baseline.
+    remediation: >-
+      State the documentary transfer tax and any city transfer tax, name the
+      rate or amount, and allocate payment between buyer and seller.
+    checks:
+      - id: transfer-tax-named
+        type: any_phrase
+        phrases:
+          - documentary transfer tax
+          - transfer tax
+          - conveyance tax
+      - id: transfer-tax-amount
+        type: numeric_near
+        description: >-
+          A rate or amount must actually be present. A form that names the tax
+          and leaves a blank line discloses nothing.
+        anchors:
+          - documentary transfer tax
+          - transfer tax
+          - conveyance tax
+        kind: currency
+        window: 500
+      - id: transfer-tax-allocated
+        type: regex
+        pattern: "transfer tax.{0,200}(paid by|shall be paid|borne by|responsibility of)|(?:buyer|seller)\\s+shall\\s+pay.{0,120}transfer tax"
+    ai_review:
+      enabled: true
+      question: >-
+        Does the agreement disclose the documentary (and any city) transfer tax,
+        state a rate or amount, and allocate who pays it?
+
+  - id: CA-MELLO-001
+    title: Mello-Roos and special assessment district notice
+    severity: major
+    citation: Cal. Civ. Code 1102.6b
+    rationale: >-
+      Sellers must give notice of any Mello-Roos community facilities district
+      or 1915 Act assessment lien affecting the property, including the tax
+      amount.
+    remediation: >-
+      Obtain the district's Notice of Special Tax and attach it, or affirmatively
+      state that the property is not within such a district.
+    checks:
+      - id: mello-roos-addressed
+        type: any_phrase
+        phrases:
+          - mello-roos
+          - mello roos
+          - community facilities district
+          - special assessment district
+          - "1915 act"
+          # "special tax" alone is too loose: it matched the section heading
+          # "TRANSFER AND SPECIAL TAXES" on a contract with no Mello-Roos
+          # disclosure at all. The statutory form name is what counts.
+          - notice of special tax
+    ai_review:
+      enabled: true
+      question: >-
+        Does the agreement address whether the property lies within a Mello-Roos
+        community facilities district or 1915 Act assessment district, including
+        the special tax amount if it does?
+
+  - id: CA-SUPPTAX-001
+    title: Supplemental property tax notice
+    severity: major
+    citation: Cal. Civ. Code 1102.6c
+    rationale: >-
+      Buyers must be notified that a change of ownership triggers supplemental
+      tax bills that are not included in a lender impound at closing.
+    remediation: Include the statutory supplemental property tax notice.
+    checks:
+      - id: supplemental-tax-notice
+        type: any_phrase
+        phrases:
+          - supplemental tax
+          - supplemental property tax
+          - supplemental assessment
+    ai_review:
+      enabled: true
+      question: >-
+        Does the agreement notify the buyer that supplemental property taxes will
+        be assessed following the change of ownership?
+
+  - id: CA-DETECTORS-001
+    title: Smoke alarm and carbon monoxide detector compliance
+    severity: major
+    citation: Cal. Health & Safety Code 13113.8; Cal. Civ. Code 1102.155
+    rationale: >-
+      The seller must certify that the property complies with smoke alarm and
+      carbon monoxide device requirements.
+    remediation: Add the statutory smoke alarm and CO device compliance statement.
+    combine: any
+    checks:
+      - id: smoke-alarm
+        type: any_phrase
+        phrases:
+          - smoke alarm
+          - smoke detector
+      - id: carbon-monoxide
+        type: any_phrase
+        phrases:
+          - carbon monoxide
+          - "co detector"
+          - "co alarm"
+    ai_review:
+      enabled: true
+      question: >-
+        Does the agreement include the seller's certification of smoke alarm and
+        carbon monoxide device compliance?
+
+  - id: CA-WATERFIXTURE-001
+    title: Water-conserving plumbing fixture disclosure
+    severity: advisory
+    citation: Cal. Civ. Code 1101.4, 1101.5
+    rationale: >-
+      Sellers of properties built before 1994 must disclose the requirement to
+      replace non-compliant plumbing fixtures.
+    remediation: Add the water-conserving plumbing fixture disclosure.
+    applies_when:
+      - field: year_built
+        op: lt
+        value: 1994
+    checks:
+      - id: water-fixtures
+        type: any_phrase
+        phrases:
+          - water-conserving plumbing
+          - water conserving plumbing
+          - noncompliant plumbing
+          - non-compliant plumbing fixtures
+    ai_review:
+      enabled: true
+      question: >-
+        Does the agreement disclose the water-conserving plumbing fixture
+        replacement requirement for pre-1994 properties?

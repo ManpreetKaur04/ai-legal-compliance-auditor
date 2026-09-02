@@ -1,0 +1,179 @@
+# ---------------------------------------------------------------------------
+# ILLUSTRATIVE RULE PACK. The citations below are real, but the checks encode
+# one reasonable reading of them and are not a substitute for review by a
+# licensed attorney. Treat this file as a starting checklist to be amended by
+# counsel for your jurisdiction and transaction type.
+# ---------------------------------------------------------------------------
+id: us_federal
+name: US Federal Residential Sale Disclosures
+version: "2026.1"
+jurisdiction: US
+authority: >-
+  42 U.S.C. 4852d; 24 C.F.R. Part 35 Subpart H; 40 C.F.R. Part 745 Subpart F;
+  26 U.S.C. 1445; 12 C.F.R. Part 1024 (RESPA); 12 C.F.R. Part 1026 (TILA)
+description: >-
+  Federal disclosure and acknowledgement requirements that apply to most
+  residential resale transactions in the United States, independent of state law.
+
+requirements:
+  # ---------------------------------------------------------------- lead paint
+  - id: FED-LEAD-001
+    title: Lead-based paint hazard disclosure for pre-1978 housing
+    severity: critical
+    citation: 42 U.S.C. 4852d; 24 C.F.R. 35.88; 40 C.F.R. 745.113
+    rationale: >-
+      Sellers of target housing built before 1978 must disclose known lead-based
+      paint hazards and provide the EPA-approved information pamphlet. Failure
+      exposes the seller to treble damages under 42 U.S.C. 4852d(b)(3).
+    remediation: >-
+      Attach the EPA/HUD "Disclosure of Information on Lead-Based Paint and
+      Lead-Based Paint Hazards" form, confirm delivery of the "Protect Your
+      Family From Lead In Your Home" pamphlet, and obtain buyer and seller
+      signatures on the acknowledgement.
+    applies_when:
+      - field: year_built
+        op: lt
+        value: 1978
+    combine: all
+    checks:
+      - id: lead-disclosure-present
+        type: any_phrase
+        description: The disclosure heading or its statutory language appears.
+        phrases:
+          - lead-based paint
+          - lead based paint
+          - leadbased paint
+      - id: lead-pamphlet-acknowledged
+        type: regex
+        description: Acknowledgement of the federally mandated pamphlet.
+        pattern: "protect\\s+your\\s+family\\s+from\\s+lead"
+      - id: lead-ack-signatures
+        type: signature_block
+        description: Both parties must sign the lead acknowledgement.
+        parties: [buyer, seller]
+      - id: lead-10-day-opportunity
+        type: regex
+        description: The 10-day inspection opportunity, or a written waiver of it.
+        pattern: "(10|ten)[\\s-]+day.{0,120}(inspect|assess|risk assessment)|waiv\\w*.{0,80}(10|ten)[\\s-]+day"
+        required: false
+      - id: lead-no-improper-waiver
+        type: absent_phrase
+        description: >-
+          The right to the disclosure itself cannot be waived; only the 10-day
+          inspection opportunity can be.
+        phrases:
+          - waives all rights under the residential lead-based paint hazard reduction act
+          - waives any and all lead-based paint disclosures
+    ai_review:
+      enabled: true
+      question: >-
+        Does this agreement contain a lead-based paint hazard disclosure that
+        (a) states whether the seller has knowledge of lead-based paint or
+        hazards, (b) confirms the buyer received the EPA-approved pamphlet, and
+        (c) either grants a 10-day inspection opportunity or records the buyer's
+        written waiver of it?
+      guidance: >-
+        The disclosure may be in an attached addendum referenced by the
+        agreement. A bare mention of "lead" in an as-is or environmental clause
+        is NOT the required disclosure.
+
+  # --------------------------------------------------------------- FIRPTA
+  - id: FED-FIRPTA-001
+    title: FIRPTA foreign-seller withholding certification
+    severity: major
+    citation: 26 U.S.C. 1445; 26 C.F.R. 1.1445-2
+    rationale: >-
+      A buyer acquiring a U.S. real property interest from a foreign person must
+      withhold tax. The buyer's protection is a signed non-foreign-status
+      certification from the seller; without it the buyer carries the liability.
+    remediation: >-
+      Add a FIRPTA clause with either a seller certification of non-foreign
+      status under penalty of perjury, or instructions for withholding.
+    checks:
+      - id: firpta-mentioned
+        type: any_phrase
+        phrases:
+          - firpta
+          - foreign investment in real property tax act
+          - non-foreign status
+          - nonforeign status
+          - foreign person
+      - id: firpta-certification-language
+        type: regex
+        description: Certification or withholding mechanics, not just a mention.
+        pattern: "(certif\\w+|affidavit).{0,200}(non[- ]?foreign|not a foreign person)|withhold\\w*.{0,160}(purchase price|sales price|amount realized)"
+    ai_review:
+      enabled: true
+      question: >-
+        Does the agreement address FIRPTA withholding by either obtaining a
+        seller certification of non-foreign status or specifying withholding
+        obligations?
+
+  # -------------------------------------------------------- closing disclosure
+  - id: FED-RESPA-001
+    title: Settlement cost disclosure and closing statement reference
+    severity: major
+    citation: 12 C.F.R. 1024.7; 12 C.F.R. 1026.19(f) (TRID)
+    rationale: >-
+      Federally related mortgage loans require a Loan Estimate and Closing
+      Disclosure. The purchase agreement should allocate settlement costs and
+      reference the closing statement so allocation disputes are resolvable.
+    remediation: >-
+      Add a settlement-costs clause allocating each cost between buyer and
+      seller and referencing the Closing Disclosure or settlement statement.
+    checks:
+      - id: settlement-costs-clause
+        type: any_phrase
+        phrases:
+          - closing disclosure
+          - settlement statement
+          - closing costs
+          - settlement charges
+          - escrow fees
+      - id: cost-allocation-present
+        type: regex
+        description: Costs are actually allocated, not merely named.
+        pattern: "(buyer|purchaser)\\s+shall\\s+pay|(seller)\\s+shall\\s+pay|paid\\s+by\\s+(buyer|seller|purchaser)"
+    ai_review:
+      enabled: true
+      question: >-
+        Does the agreement allocate settlement and closing costs between the
+        parties, and reference a Closing Disclosure or settlement statement?
+
+  # ----------------------------------------------------------- fair housing
+  - id: FED-FAIRHOUSING-001
+    title: No discriminatory or steering language
+    severity: critical
+    citation: 42 U.S.C. 3604; 24 C.F.R. 100.75
+    rationale: >-
+      The Fair Housing Act prohibits statements indicating a preference or
+      limitation based on a protected characteristic. Such language in a sale
+      agreement is independently actionable.
+    remediation: >-
+      Remove the offending language entirely. Do not attempt to qualify it.
+    checks:
+      - id: no-protected-class-preference
+        type: absent_phrase
+        description: Explicit preference or exclusion language.
+        phrases:
+          - no children
+          - adults only
+          - christians only
+          - no section 8
+          - preferred race
+          - same religion
+          - able-bodied only
+      - id: no-steering-language
+        type: prohibited_regex
+        description: Steering language aimed at a protected characteristic.
+        pattern: "(prefer\\w*|restrict\\w*|limit\\w*|exclud\\w*)\\s+(?:to\\s+)?(?:buyers?|purchasers?|families|tenants?)\\s+(?:of|who are|that are)\\s+(?:a\\s+)?(?:certain\\s+)?(race|religion|national origin|colou?r|ethnicity)"
+    ai_review:
+      enabled: true
+      question: >-
+        Does the agreement contain any statement indicating a preference,
+        limitation, or discrimination based on race, colour, religion, sex,
+        familial status, national origin, or disability?
+      guidance: >-
+        Occupancy limits tied to a lawful health-and-safety standard, and
+        age restrictions in a qualified 55+ community, are not violations.
+        Quote the exact offending language if you find any.

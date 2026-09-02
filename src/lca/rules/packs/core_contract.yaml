@@ -1,0 +1,166 @@
+# ---------------------------------------------------------------------------
+# ILLUSTRATIVE RULE PACK - basic enforceability elements. Not jurisdiction
+# specific, and not a substitute for review by a licensed attorney.
+# ---------------------------------------------------------------------------
+id: core_contract
+name: Core Sales Agreement Elements
+version: "2026.1"
+jurisdiction: GENERIC
+authority: Common-law contract formation; Statute of Frauds
+description: >-
+  Elements without which a real-estate sales agreement may be unenforceable,
+  regardless of which disclosure regime applies.
+
+requirements:
+  - id: CORE-PARTIES-001
+    title: Identification of buyer and seller
+    severity: critical
+    citation: Statute of Frauds - identification of parties
+    rationale: An agreement that does not identify its parties cannot be enforced.
+    remediation: Name each buyer and seller in full, with capacity and vesting.
+    checks:
+      - id: parties-named
+        type: regex
+        pattern: "(buyer|purchaser)[\\s\\S]{0,80}(seller|vendor)|between\\s+.{0,120}\\s+and\\s+"
+      - id: parties-labelled
+        type: all_phrases
+        phrases: [seller, buyer]
+
+  - id: CORE-PROPERTY-001
+    title: Legal description of the property
+    severity: critical
+    citation: Statute of Frauds - description of subject matter
+    rationale: >-
+      A street address alone may be an insufficient description; a legal
+      description or assessor's parcel number should be present.
+    remediation: Add the legal description or APN, and attach the vesting deed.
+    combine: any
+    checks:
+      - id: legal-description
+        type: any_phrase
+        phrases:
+          - legal description
+          - assessor's parcel
+          - assessors parcel
+          - "apn"
+          - parcel number
+          - lot and block
+      - id: address-present
+        type: regex
+        description: A street address with a state and postal code.
+        pattern: "\\d+\\s+[A-Z][A-Za-z\\.'\\- ]+(street|st\\.|avenue|ave\\.|road|rd\\.|drive|dr\\.|lane|ln\\.|boulevard|blvd\\.|way|court|ct\\.|place|pl\\.)[\\s\\S]{0,80}\\b\\d{5}\\b"
+
+  - id: CORE-PRICE-001
+    title: Purchase price stated as a determinate amount
+    severity: critical
+    citation: Contract formation - certainty of terms
+    rationale: An indefinite price is a classic ground for unenforceability.
+    remediation: State the purchase price as a specific figure.
+    checks:
+      - id: price-anchor
+        type: any_phrase
+        phrases:
+          - purchase price
+          - total purchase price
+          - sales price
+          - contract price
+      - id: price-amount
+        type: numeric_near
+        description: An actual figure, not a blank line.
+        anchors:
+          - purchase price
+          - sales price
+          - contract price
+        kind: currency
+        window: 300
+        min_value: 1000
+
+  - id: CORE-SIGNATURE-001
+    title: Signatures of all parties, with dates
+    severity: critical
+    citation: Statute of Frauds - signed writing
+    rationale: >-
+      An unsigned agreement is generally unenforceable against the
+      non-signing party. Undated signatures make every time-based right
+      (rescission windows, contingency periods) unprovable.
+    remediation: Obtain signatures and dates from every buyer and seller.
+    checks:
+      - id: signature-blocks
+        type: signature_block
+        parties: [buyer, seller]
+        require_date: true
+    ai_review:
+      enabled: true
+      question: >-
+        Does the agreement contain executed or executable signature blocks for
+        every buyer and seller, each with a date line?
+      guidance: >-
+        Blank ruled lines count as present signature *blocks*. Note separately
+        in your reasoning if the blocks appear unexecuted.
+
+  - id: CORE-CLOSING-001
+    title: Closing date or determinable closing mechanism
+    severity: major
+    citation: Contract formation - time for performance
+    rationale: Without a closing date, neither party can establish breach.
+    remediation: State a closing date or a formula that fixes one.
+    combine: any
+    checks:
+      - id: closing-date-named
+        type: numeric_near
+        anchors:
+          - closing date
+          - close of escrow
+          - settlement date
+          - closing shall occur
+        kind: date
+        window: 300
+      - id: closing-mechanism
+        type: regex
+        pattern: "clos\\w+\\s+(?:shall\\s+)?(?:occur|take place).{0,120}(within|no later than|on or before)"
+
+  - id: CORE-EARNEST-001
+    title: Earnest money deposit terms
+    severity: major
+    citation: Contract terms - consideration and remedies
+    rationale: >-
+      The deposit amount, holder, and the conditions for its return or
+      forfeiture should all be specified.
+    remediation: State the deposit amount, escrow holder, and disposition terms.
+    checks:
+      - id: earnest-money-named
+        type: any_phrase
+        phrases:
+          - earnest money
+          - good faith deposit
+          - initial deposit
+          - escrow deposit
+      - id: earnest-money-amount
+        type: numeric_near
+        anchors:
+          - earnest money
+          - initial deposit
+          - escrow deposit
+          - good faith deposit
+        kind: currency
+        window: 400
+
+  - id: CORE-CONTINGENCY-001
+    title: Financing and inspection contingencies
+    severity: advisory
+    citation: Contract terms - conditions precedent
+    rationale: >-
+      Absent contingencies the buyer carries financing and condition risk
+      outright, which is rarely the intent.
+    remediation: Add financing, appraisal and inspection contingency periods.
+    combine: any
+    checks:
+      - id: financing-contingency
+        type: any_phrase
+        phrases: [financing contingency, loan contingency, mortgage contingency]
+      - id: inspection-contingency
+        type: any_phrase
+        phrases: [inspection contingency, inspection period, due diligence period]
+      - id: appraisal-contingency
+        type: any_phrase
+        phrases: [appraisal contingency, appraised value]

@@ -1,0 +1,19 @@
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.env
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+.DS_Store
+
+# generated: samples are reproducible via `lca samples`, reports via `lca audit`
+samples/*
+reports/*
+.cache/
+!**/.gitkeep
